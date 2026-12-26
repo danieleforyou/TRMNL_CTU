@@ -104,17 +104,18 @@ def calculate_days_difference(date_str):
 
 def format_days(days):
     """
-    Formatta il numero di giorni.
+    Formatta i giorni come conto alla rovescia:
+    -12 = mancano 12 giorni, +12 = passata da 12 giorni.
     """
 
     if days is None:
         return "N/A"
 
     if days > 0:
-        return f"+{days}"
+        return f"-{days}"
 
     if days < 0:
-        return str(days)
+        return f"+{abs(days)}"
 
     return "OGGI"
 
