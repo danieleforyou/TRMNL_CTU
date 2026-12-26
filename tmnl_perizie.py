@@ -9,8 +9,8 @@ Versione robusta:
 """
 
 import os
+import sys
 import math
-import json
 import requests
 import pandas as pd
 
@@ -210,6 +210,15 @@ def read_google_sheet(sheet_id):
             f"✓ Letti {len(df)} record dal Google Sheet"
         )
 
+        if "Stato" not in df.columns:
+
+            print(
+                "✗ Colonna 'Stato' assente: "
+                "foglio non accessibile o modificato"
+            )
+
+            return None
+
         print(
             f"  Colonne trovate: {df.columns.tolist()}"
         )
@@ -219,7 +228,7 @@ def read_google_sheet(sheet_id):
     except Exception as e:
 
         print(
-            f"✗ Errore lettura Google Sheet: {e}"
+            f"✗ Errore lettura Google Sheet: {type(e).__name__}"
         )
 
         return None
@@ -480,17 +489,8 @@ def send_to_trmnl(perizie):
 
     validate_json(payload)
 
-    print("✓ Payload preparato:")
-
-    print(
-
-        json.dumps(
-            payload,
-            indent=2,
-            ensure_ascii=False
-        )
-
-    )
+    # La repo è pubblica: non stampare mai il payload,
+    # la risposta di TRMNL o l'URL del webhook nei log.
 
     try:
 
@@ -511,40 +511,28 @@ def send_to_trmnl(perizie):
 
         )
 
-        print(
-
-            f"✓ Dati inviati a "
-            f"TRMNL: "
-            f"{response.status_code}"
-
-        )
-
         if response.status_code != 200:
 
             print(
-                f"Risposta:"
+                f"✗ Invio rifiutato da TRMNL: "
+                f"{response.status_code}"
             )
 
-            print(
-                response.text
-            )
+            return False
 
-        return (
-
-            response.status_code
-
-            ==
-
-            200
-
+        print(
+            f"✓ Dati inviati a TRMNL: "
+            f"{response.status_code}"
         )
+
+        return True
 
     except Exception as e:
 
         print(
 
             f"✗ Errore invio "
-            f"a TRMNL: {e}"
+            f"a TRMNL: {type(e).__name__}"
 
         )
 
@@ -571,7 +559,7 @@ def main():
 
     if df is None:
 
-        return
+        return False
 
     perizie = process_perizie(df)
 
@@ -585,7 +573,7 @@ def main():
 
         )
 
-        return
+        return True
 
     success = send_to_trmnl(
         perizie
@@ -609,7 +597,10 @@ def main():
             "==="
         )
 
+    return success
+
 
 if __name__ == "__main__":
 
-    main()
+    # Codice di uscita 1 = esecuzione fallita su GitHub Actions
+    sys.exit(0 if main() else 1)
